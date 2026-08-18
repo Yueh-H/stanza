@@ -18,3 +18,8 @@ experiments:
     class_name: StanzaParameterScan
     allowed_targets: [ion_0, ion_1]
     allowed_processes: [demo_pulse_response]
+  block_pipeline:
+    file: artiq_repository/stanza_block_pipeline.py
+    class_name: StanzaBlockPipeline
+    allowed_targets: [ion_0, ion_1]
+    allowed_processes: [single_qubit_scan, ms_gate_scan]

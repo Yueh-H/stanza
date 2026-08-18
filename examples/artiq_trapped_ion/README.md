@@ -1,4 +1,4 @@
-# ARTIQ trapped-ion Rabi and parameter scans
+# ARTIQ trapped-ion Rabi, parameter, and Block pipeline scans
 
 This example connects Stanza scan and calibration routines to an ARTIQ master through
 its standard SiPyCo `schedule` and `dataset_db` RPC targets.
@@ -17,8 +17,9 @@ Stanza routine
 
 The scheduler submission, RID binding, polling, dataset reads, scan validation,
 Rabi fit, and calibration publication use the production-shaped interfaces.
-The supplied `artiq_repository/stanza_rabi_calibration.py` and
-`artiq_repository/stanza_parameter_scan.py` generate deterministic traces on
+The supplied `artiq_repository/stanza_rabi_calibration.py`,
+`artiq_repository/stanza_parameter_scan.py`, and
+`artiq_repository/stanza_block_pipeline.py` generate deterministic traces on
 the ARTIQ host and **do not drive lasers, DDS channels, PMTs, or ions**. They
 are contract simulators, not hardware claims.
 
@@ -46,6 +47,7 @@ implement the same contracts.
    ```bash
    python examples/artiq_trapped_ion/run_rabi.py
    python examples/artiq_trapped_ion/run_parameter_scan.py
+   python examples/artiq_trapped_ion/run_block_pipeline.py
    ```
 
 The example is safe to run without hardware because the reference experiment
@@ -114,6 +116,78 @@ The generic experiment returns `process`, `target_ion`, `scan_points_json`,
 `signal_counts`, `shots_per_point`, and `shots_completed` beneath the RID-bound
 result prefix. Stanza rejects a changed process or target, changed point
 coordinates, incomplete shots, or invalid counts.
+
+## Composable cooling, gate, and detection Blocks
+
+`trapped_ion_block_pipeline` executes one master-owned process for every scan
+point and shot. The reference manifest contains these two process graphs:
+
+```text
+single_qubit_scan:
+  precooling -> doppler_cooling -> sideband_cooling -> state_init
+             -> single_qubit_gate -> detection
+
+ms_gate_scan:
+  precooling -> doppler_cooling -> sideband_cooling -> state_init
+             -> ms_gate -> detection
+```
+
+Parameters use a namespaced `block_id.parameter` path. The single-qubit example
+scans all combinations of amplitude, frequency, duration, and phase:
+
+```python
+result = runner.run(
+    "trapped_ion_block_pipeline",
+    target_ion="ion_0",
+    process="single_qubit_scan",
+    scan_mode="cartesian",
+    scan_axes={
+        "single_qubit_gate.amplitude": [0.25, 0.75],
+        "single_qubit_gate.frequency_hz": [99.95e6, 100e6, 100.05e6],
+        "single_qubit_gate.duration_s": [2e-6, 6e-6, 10e-6],
+        "single_qubit_gate.phase_rad": [0.0, 1.5707963267948966],
+    },
+    fixed_parameters={"sideband_cooling.cycles": 20},
+    shots_per_point=100,
+)
+```
+
+Use `scan_mode="zip"` for correlated MS controls such as red/blue amplitude,
+detuning, duration, spin phase, and motion phase. Both modes accept parameters
+from any Block in the selected process and enforce the same 10,000-point cap.
+
+The adjacent master-local `artiq_repository/block_pipeline.json` owns three
+things that a remote caller cannot redefine:
+
+1. the allowlisted Block order for each process;
+2. every parameter's default, numeric kind, and safe bounds;
+3. each logical role's one-or-many device bindings.
+
+For example, `single_qubit_gate.carrier_dds` binds one logical DDS, while the
+MS gate's `red_tone_dds` and `blue_tone_dds` each bind two. Names beginning with
+`sim_` are logical demonstration names and are deliberately absent from
+`device_db.py`; the reference executor validates and reports them but never
+resolves or drives them.
+
+To add a new Block safely:
+
+1. add its type, cadence, bindings, and parameter schema to
+   `block_pipeline.json`;
+2. place its Block ID in an allowlisted process;
+3. implement a static, master-local ARTIQ handler for that type;
+4. allowlist the process in both `artiq.yaml` and the master manifest.
+
+A hardware handler should resolve the manifest roles to known `device_db`
+entries during `build()`, convert validated SI values before entering its
+kernel, and perform the Block's fixed pulse sequence. The remote request sends
+only the process name and numeric parameter values—it does not send Python or
+kernel code. All bound outputs must be forced off in a `finally`/cleanup path,
+and laboratory interlocks must remain stricter than the manifest bounds.
+
+The included executor implements the orchestration and state-order contract in
+host Python only. Connecting a real ion trap still requires replacing its
+simulation handlers with your laboratory's kernel/DDS/PMT operations and actual
+`device_db` names.
 
 ## Rabi input contract
 

@@ -434,6 +434,15 @@ scanned as a Cartesian product or as lock-step points while the remaining
 parameters stay fixed. Each point is executed by an explicitly allowlisted
 ARTIQ process rather than caller-supplied Python code.
 
+For complete experiments, the composable Block pipeline runs an allowlisted
+`precooling -> Doppler cooling -> sideband cooling -> state initialization ->
+gate -> detection` sequence at each point. Namespaced parameters such as
+`single_qubit_gate.frequency_hz` or `ms_gate.red_amplitude` can be scanned, and
+the ARTIQ-master-local manifest binds each Block role to one or more devices.
+The included single-qubit and MS-gate handlers are no-hardware contract
+simulators; laboratory kernel handlers remain the authority that drives DDS and
+detector devices.
+
 ## Examples
 
 See the [cookbooks](cookbooks/) directory for:

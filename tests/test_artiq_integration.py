@@ -247,3 +247,8 @@ def test_example_yaml_loads_as_an_allowlisted_artiq_config():
     assert parameter_scan.file == "artiq_repository/stanza_parameter_scan.py"
     assert parameter_scan.class_name == "StanzaParameterScan"
     assert parameter_scan.allowed_processes == ["demo_pulse_response"]
+    block_pipeline = config.experiments["block_pipeline"]
+    assert block_pipeline.file == "artiq_repository/stanza_block_pipeline.py"
+    assert block_pipeline.class_name == "StanzaBlockPipeline"
+    assert block_pipeline.allowed_targets == ["ion_0", "ion_1"]
+    assert block_pipeline.allowed_processes == ["single_qubit_scan", "ms_gate_scan"]

@@ -20,6 +20,7 @@ from stanza.routines.builtins.health_check import (
 )
 from stanza.routines.builtins.setup import setup_models_sdk
 from stanza.routines.builtins.trapped_ion import (
+    trapped_ion_block_pipeline,
     trapped_ion_parameter_scan,
     trapped_ion_rabi_calibration,
 )
@@ -38,6 +39,7 @@ __all__ = [
     "compute_peak_spacing",
     "run_dqd_search_fixed_barriers",
     "run_dqd_search",
+    "trapped_ion_block_pipeline",
     "trapped_ion_parameter_scan",
     "trapped_ion_rabi_calibration",
 ]

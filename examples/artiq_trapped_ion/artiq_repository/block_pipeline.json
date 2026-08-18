@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "allowed_targets": ["ion_0", "ion_1"],
+  "simulation": {
+    "single_qubit_resonance_hz": 100000000.0,
+    "single_qubit_rabi_rate_hz": 80000.0,
+    "ms_gate_rate_hz": 25000.0,
+    "detection_false_positive": 0.02,
+    "detection_contrast": 0.93
+  },
+  "processes": {
+    "single_qubit_scan": [
+      "precooling",
+      "doppler_cooling",
+      "sideband_cooling",
+      "state_init",
+      "single_qubit_gate",
+      "detection"
+    ],
+    "ms_gate_scan": [
+      "precooling",
+      "doppler_cooling",
+      "sideband_cooling",
+      "state_init",
+      "ms_gate",
+      "detection"
+    ]
+  },
+  "blocks": {
+    "precooling": {
+      "type": "precooling",
+      "cadence": "per_shot",
+      "bindings": {
+        "cooling_dds": ["sim_cooling_397"],
+        "repump_dds": ["sim_repump_866"]
+      },
+      "parameters": {
+        "duration_s": {
+          "kind": "number",
+          "default": 0.001,
+          "minimum": 0.0,
+          "maximum": 0.1
+        }
+      }
+    },
+    "doppler_cooling": {
+      "type": "doppler_cooling",
+      "cadence": "per_shot",
+      "bindings": {
+        "cooling_dds": ["sim_cooling_397"],
+        "repump_dds": ["sim_repump_866"]
+      },
+      "parameters": {
+        "duration_s": {
+          "kind": "number",
+          "default": 0.002,
+          "minimum": 0.0,
+          "maximum": 0.1
+        }
+      }
+    },
+    "sideband_cooling": {
+      "type": "sideband_cooling",
+      "cadence": "per_shot",
+      "bindings": {
+        "sideband_dds": ["sim_sideband_729"],
+        "quench_dds": ["sim_quench_854"],
+        "repump_dds": ["sim_repump_866"]
+      },
+      "parameters": {
+        "cycles": {
+          "kind": "integer",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "pulse_duration_s": {
+          "kind": "number",
+          "default": 0.00002,
+          "minimum": 0.0,
+          "maximum": 0.01
+        }
+      }
+    },
+    "state_init": {
+      "type": "state_init",
+      "cadence": "per_shot",
+      "bindings": {
+        "optical_pump_dds": ["sim_sigma_397"],
+        "repump_dds": ["sim_repump_866"]
+      },
+      "parameters": {
+        "duration_s": {
+          "kind": "number",
+          "default": 0.0001,
+          "minimum": 0.0,
+          "maximum": 0.01
+        }
+      }
+    },
+    "single_qubit_gate": {
+      "type": "single_qubit_gate",
+      "cadence": "per_shot",
+      "bindings": {
+        "carrier_dds": ["sim_carrier_729"]
+      },
+      "parameters": {
+        "amplitude": {
+          "kind": "number",
+          "default": 0.5,
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "frequency_hz": {
+          "kind": "number",
+          "default": 100000000.0,
+          "minimum": 80000000.0,
+          "maximum": 120000000.0
+        },
+        "duration_s": {
+          "kind": "number",
+          "default": 0.00000625,
+          "minimum": 0.0,
+          "maximum": 0.001
+        },
+        "phase_rad": {
+          "kind": "number",
+          "default": 0.0,
+          "minimum": -100.0,
+          "maximum": 100.0
+        }
+      }
+    },
+    "ms_gate": {
+      "type": "ms_gate",
+      "cadence": "per_shot",
+      "bindings": {
+        "red_tone_dds": ["sim_ms_red_ion0", "sim_ms_red_ion1"],
+        "blue_tone_dds": ["sim_ms_blue_ion0", "sim_ms_blue_ion1"]
+      },
+      "parameters": {
+        "carrier_frequency_hz": {
+          "kind": "number",
+          "default": 100000000.0,
+          "minimum": 80000000.0,
+          "maximum": 120000000.0
+        },
+        "mode_frequency_hz": {
+          "kind": "number",
+          "default": 1200000.0,
+          "minimum": 100000.0,
+          "maximum": 10000000.0
+        },
+        "detuning_hz": {
+          "kind": "number",
+          "default": 10000.0,
+          "minimum": -100000.0,
+          "maximum": 100000.0
+        },
+        "red_amplitude": {
+          "kind": "number",
+          "default": 0.4,
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "blue_amplitude": {
+          "kind": "number",
+          "default": 0.4,
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "duration_s": {
+          "kind": "number",
+          "default": 0.00005,
+          "minimum": 0.0,
+          "maximum": 0.01
+        },
+        "spin_phase_rad": {
+          "kind": "number",
+          "default": 0.0,
+          "minimum": -100.0,
+          "maximum": 100.0
+        },
+        "motion_phase_rad": {
+          "kind": "number",
+          "default": 0.0,
+          "minimum": -100.0,
+          "maximum": 100.0
+        }
+      }
+    },
+    "detection": {
+      "type": "detection",
+      "cadence": "per_shot",
+      "bindings": {
+        "detection_dds": ["sim_detection_397"],
+        "photon_counter": ["sim_pmt"]
+      },
+      "parameters": {
+        "duration_s": {
+          "kind": "number",
+          "default": 0.001,
+          "minimum": 0.0,
+          "maximum": 0.1
+        },
+        "threshold_counts": {
+          "kind": "integer",
+          "default": 5,
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      }
+    }
+  }
+}
