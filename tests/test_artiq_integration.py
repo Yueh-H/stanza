@@ -200,6 +200,8 @@ def test_backend_rejects_unknown_experiment_and_target_before_rpc():
         backend.experiment_config("spectroscopy")
     with pytest.raises(ValueError, match="not allowed"):
         backend.validate_target("rabi", "ion_9")
+    with pytest.raises(ValueError, match="does not allow remote process"):
+        backend.validate_process("rabi", "carrier")
     assert schedule.submissions == []
 
 
@@ -241,3 +243,7 @@ def test_example_yaml_loads_as_an_allowlisted_artiq_config():
     )
     assert config.experiments["rabi"].class_name == "StanzaRabiCalibration"
     assert config.experiments["rabi"].allowed_targets == ["ion_0", "ion_1"]
+    parameter_scan = config.experiments["parameter_scan"]
+    assert parameter_scan.file == "artiq_repository/stanza_parameter_scan.py"
+    assert parameter_scan.class_name == "StanzaParameterScan"
+    assert parameter_scan.allowed_processes == ["demo_pulse_response"]

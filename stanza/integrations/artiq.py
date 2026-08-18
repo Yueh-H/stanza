@@ -55,6 +55,7 @@ class ARTIQExperimentConfig(BaseModel):
     file: str
     class_name: str
     allowed_targets: list[str] = Field(default_factory=list)
+    allowed_processes: list[str] = Field(default_factory=list)
     log_level: int = Field(default=20, ge=0)
     log_to_master: bool = True
 
@@ -92,6 +93,16 @@ class ARTIQExperimentConfig(BaseModel):
         if len(set(targets)) != len(targets):
             raise ValueError("allowed_targets cannot contain duplicates")
         return targets
+
+    @field_validator("allowed_processes")
+    @classmethod
+    def validate_allowed_processes(cls, value: list[str]) -> list[str]:
+        processes = [process.strip() for process in value]
+        if any(not _IDENTIFIER.fullmatch(process) for process in processes):
+            raise ValueError("allowed_processes must contain Python identifiers")
+        if len(set(processes)) != len(processes):
+            raise ValueError("allowed_processes cannot contain duplicates")
+        return processes
 
 
 class ARTIQConfig(BaseModel):
@@ -192,6 +203,21 @@ class ARTIQBackend:
             allowed = ", ".join(experiment.allowed_targets)
             raise ValueError(
                 f"Target '{target}' is not allowed for ARTIQ experiment "
+                f"'{experiment_alias}'. Allowed: {allowed}"
+            )
+
+    def validate_process(self, experiment_alias: str, process: str) -> None:
+        """Require an explicitly allowlisted process for a scan experiment."""
+        experiment = self.experiment_config(experiment_alias)
+        if not experiment.allowed_processes:
+            raise ValueError(
+                f"ARTIQ experiment '{experiment_alias}' does not allow remote "
+                "process selection"
+            )
+        if process not in experiment.allowed_processes:
+            allowed = ", ".join(experiment.allowed_processes)
+            raise ValueError(
+                f"Process '{process}' is not allowed for ARTIQ experiment "
                 f"'{experiment_alias}'. Allowed: {allowed}"
             )
 

@@ -1,29 +1,30 @@
-# ARTIQ trapped-ion Rabi calibration
+# ARTIQ trapped-ion Rabi and parameter scans
 
-This example connects a Stanza calibration routine to an ARTIQ master through
+This example connects Stanza scan and calibration routines to an ARTIQ master through
 its standard SiPyCo `schedule` and `dataset_db` RPC targets.
 
 ```text
 Stanza routine
   -> allowlisted experiment alias + scan_config_json
   -> ARTIQ scheduler (RID)
-  -> lab-owned Rabi experiment
+  -> lab-owned allowlisted process
   -> RID-bound count datasets
-  -> Stanza fit and acceptance gate
-  -> optional calibration datasets
+  -> Stanza contract validation
+  -> optional Rabi fit and calibration datasets
 ```
 
 ## What is real in this example
 
-The scheduler submission, RID binding, polling, dataset reads, Rabi fit, and
-calibration publication use the production-shaped interfaces. The supplied
-`artiq_repository/stanza_rabi_calibration.py` generates a deterministic trace
-on the ARTIQ host and **does not drive lasers, DDS channels, PMTs, or ions**.
-It is a contract simulator, not a hardware claim.
+The scheduler submission, RID binding, polling, dataset reads, scan validation,
+Rabi fit, and calibration publication use the production-shaped interfaces.
+The supplied `artiq_repository/stanza_rabi_calibration.py` and
+`artiq_repository/stanza_parameter_scan.py` generate deterministic traces on
+the ARTIQ host and **do not drive lasers, DDS channels, PMTs, or ions**. They
+are contract simulators, not hardware claims.
 
-For a real device, keep the Stanza code unchanged and point the `rabi` alias in
-`artiq.yaml` at a laboratory-owned `EnvExperiment` that implements the same
-contract.
+For a real device, keep the Stanza code unchanged and point the experiment
+aliases in `artiq.yaml` at laboratory-owned `EnvExperiment` classes that
+implement the same contracts.
 
 ## Run the contract simulator
 
@@ -44,6 +45,7 @@ contract.
 
    ```bash
    python examples/artiq_trapped_ion/run_rabi.py
+   python examples/artiq_trapped_ion/run_parameter_scan.py
    ```
 
 The example is safe to run without hardware because the reference experiment
@@ -54,7 +56,66 @@ The allowlisted `file` in `artiq.yaml` is resolved relative to the
 fixed path of the lab-owned experiment while keeping it relative and
 allowlisted.
 
-## Input contract
+## Generic amp/frequency/time/phase scan
+
+`trapped_ion_parameter_scan` accepts four canonical pulse controls:
+
+| Parameter | Unit and validation |
+|---|---|
+| `amplitude` | Normalized amplitude in `[0, 1]` |
+| `frequency_hz` | Frequency in Hz, greater than zero |
+| `duration_s` | Pulse/process duration in seconds, zero or greater |
+| `phase_rad` | Finite phase in radians |
+
+Put any subset in `scan_axes` and supply the rest in `fixed_parameters`.
+Every generated point always contains all four values.
+
+```python
+result = runner.run(
+    "trapped_ion_parameter_scan",
+    target_ion="ion_0",
+    process="demo_pulse_response",
+    scan_mode="cartesian",
+    scan_axes={
+        "amplitude": [0.25, 0.75],
+        "frequency_hz": [99.95e6, 100e6, 100.05e6],
+        "duration_s": [2e-6, 6e-6, 10e-6],
+        "phase_rad": [0.0, 1.5707963267948966],
+    },
+    fixed_parameters={},
+    shots_per_point=100,
+)
+```
+
+`scan_mode="cartesian"` generates every combination. `scan_mode="zip"`
+walks equally sized axes in lock-step, which also supports an arbitrary list
+of correlated control points. A request is limited to 10,000 expanded points.
+
+The `process` value is not Python source. It must appear in
+`allowed_processes` for the selected experiment in `artiq.yaml`, and the ARTIQ
+experiment must map that name to a fixed handler. A laboratory implementation
+can map each point into a kernel such as:
+
+```python
+run_point(
+    amplitude=point["amplitude"],
+    frequency_hz=point["frequency_hz"],
+    duration_s=point["duration_s"],
+    phase_rad=point["phase_rad"],
+)
+```
+
+The laboratory handler must still enforce device-specific frequency, duration,
+power, and interlock limits before entering a kernel. `phase_rad` is the wire
+unit; convert it to turns inside the handler when the selected DDS API expects
+turns.
+
+The generic experiment returns `process`, `target_ion`, `scan_points_json`,
+`signal_counts`, `shots_per_point`, and `shots_completed` beneath the RID-bound
+result prefix. Stanza rejects a changed process or target, changed point
+coordinates, incomplete shots, or invalid counts.
+
+## Rabi input contract
 
 Stanza submits one string argument named `scan_config_json`:
 
@@ -74,7 +135,7 @@ The file and class are never supplied by the routine caller. They come from
 the local `artiq.yaml` allowlist, so a remote Control request cannot select an
 arbitrary Python program on the master.
 
-## Result contract
+## Rabi result contract
 
 The ARTIQ experiment publishes the following datasets below the unique result
 prefix:

@@ -428,6 +428,12 @@ RID, fits a trapped-ion Rabi trace, and can publish accepted pi-time calibration
 datasets. See the [ARTIQ trapped-ion example](examples/artiq_trapped_ion/) for
 the executable contract and its hardware boundary.
 
+The same integration includes a generic trapped-ion parameter scan. Any subset
+of normalized amplitude, frequency (Hz), duration (s), and phase (rad) can be
+scanned as a Cartesian product or as lock-step points while the remaining
+parameters stay fixed. Each point is executed by an explicitly allowlisted
+ARTIQ process rather than caller-supplied Python code.
+
 ## Examples
 
 See the [cookbooks](cookbooks/) directory for:

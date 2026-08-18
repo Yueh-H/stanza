@@ -13,3 +13,8 @@ experiments:
     file: artiq_repository/stanza_rabi_calibration.py
     class_name: StanzaRabiCalibration
     allowed_targets: [ion_0, ion_1]
+  parameter_scan:
+    file: artiq_repository/stanza_parameter_scan.py
+    class_name: StanzaParameterScan
+    allowed_targets: [ion_0, ion_1]
+    allowed_processes: [demo_pulse_response]
