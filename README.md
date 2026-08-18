@@ -420,6 +420,14 @@ runner.run("global_accumulation", measure_electrode="DRAIN", step_size=0.01, bia
 
 These routines include automatic analysis and fitting for device diagnostics.
 
+### ARTIQ trapped-ion calibration
+
+Stanza can also use an ARTIQ master as a named routine resource. The integration
+submits only locally allowlisted experiments, binds results to the scheduler
+RID, fits a trapped-ion Rabi trace, and can publish accepted pi-time calibration
+datasets. See the [ARTIQ trapped-ion example](examples/artiq_trapped_ion/) for
+the executable contract and its hardware boundary.
+
 ## Examples
 
 See the [cookbooks](cookbooks/) directory for:
